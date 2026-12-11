@@ -130,22 +130,29 @@ def build_model(provider: dict[str, Any], *, thinking: bool = False) -> Model:
         base = _ollama_root(provider["base_url"]) + "/v1"
         ollama = OllamaProvider(base_url=base, api_key=provider.get("api_key") or None)
         # Ollama's /v1 reads `max_tokens` and ignores `max_completion_tokens`, pydantic-ai's default.
-        extra = OpenAIModelProfile(openai_chat_supports_max_completion_tokens=False)
+        extra = OpenAIModelProfile(
+            openai_chat_supports_max_completion_tokens=False,
+            openai_chat_supports_multiple_system_messages=False,
+        )
         if thinking:  # thinking=False then sends reasoning_effort "none"
             extra = OpenAIModelProfile(
                 openai_chat_supports_max_completion_tokens=False,
+                openai_chat_supports_multiple_system_messages=False,
                 supports_thinking=True,
                 openai_supports_reasoning_effort_none=True,
             )
         profile = merge_profile(ollama.model_profile(provider["model"]), extra)
         return OllamaModel(provider["model"], provider=ollama, profile=profile)
-    return OpenAIChatModel(
-        provider["model"],
-        provider=OpenAIProvider(
-            base_url=_openai_endpoint(provider["base_url"], "").rstrip("/"),
-            api_key=provider.get("api_key") or "none",
-        ),
+    openai = OpenAIProvider(
+        base_url=_openai_endpoint(provider["base_url"], "").rstrip("/"),
+        api_key=provider.get("api_key") or "none",
     )
+    # Strict OpenAI-compatible backends (Qwen chat templates, vLLM, etc.) reject multiple system messages.
+    profile = merge_profile(
+        openai.model_profile(provider["model"]),
+        OpenAIModelProfile(openai_chat_supports_multiple_system_messages=False),
+    )
+    return OpenAIChatModel(provider["model"], provider=openai, profile=profile)
 
 
 def _client(client: httpx.AsyncClient | None, timeout: float):
