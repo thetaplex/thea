@@ -91,6 +91,8 @@ def test_build_model_openai_compatible():
     )
     assert isinstance(m, OpenAIChatModel)
     assert m.base_url.startswith("http://x/v1")
+    # Strict OpenAI-compatible templates (e.g. Qwen) reject multiple leading system messages.
+    assert m.profile.get("openai_chat_supports_multiple_system_messages") is False
 
 
 async def test_model_capabilities_reads_api_show():
