@@ -15,6 +15,7 @@ from thea_agent.deps import TurnDeps
 
 TASK_FILE = "TASK.md"
 MAX_NUDGES = 4
+TOOL_RETRIES = 5  # pydantic-ai defaults tools to 1 retry; two ModelRetry in a row would end the turn
 MAX_THOUGHTS = 5
 
 WRAP_UP = "Step limit reached for this round. Do not call tools. In at most eight short lines: what is done, what is not, the paths of files you wrote, and what the next round should do first."
