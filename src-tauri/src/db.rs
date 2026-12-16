@@ -1380,19 +1380,14 @@ impl Database {
         Ok(project)
     }
 
-    pub fn update_project(
-        &self,
-        id: &str,
-        name: &str,
-        instructions: &str,
-        persona_id: &str,
-    ) -> Result<Project> {
+    /// The persona is fixed at creation, so it is not a parameter here.
+    pub fn update_project(&self, id: &str, name: &str, instructions: &str) -> Result<Project> {
         let now = Utc::now().to_rfc3339();
         {
             let conn = self.conn.lock().unwrap();
             let changed = conn.execute(
-                "UPDATE projects SET name = ?1, instructions = ?2, persona_id = ?3, updated_at = ?4 WHERE id = ?5",
-                params![name, instructions, persona_id, now, id],
+                "UPDATE projects SET name = ?1, instructions = ?2, updated_at = ?3 WHERE id = ?4",
+                params![name, instructions, now, id],
             )?;
             if changed == 0 {
                 anyhow::bail!("Project not found");
@@ -1955,9 +1950,18 @@ mod chat_workspace_tests {
         let (_g, _dir, db) = setup();
         let chat = db.create_chat(None, "t", "ollama", "m").unwrap();
         let id = format!("chat:{}", chat.id);
-        assert!(db
-            .update_project(&id, "x", "", "personal-assistant")
-            .is_err());
+        assert!(db.update_project(&id, "x", "").is_err());
+    }
+
+    #[test]
+    fn update_project_keeps_the_persona() {
+        let (_g, _dir, db) = setup();
+        let p = db
+            .create_project("a", "/tmp/a", "", "research-assistant")
+            .unwrap();
+        let u = db.update_project(&p.id, "b", "notes").unwrap();
+        assert_eq!((u.name.as_str(), u.instructions.as_str()), ("b", "notes"));
+        assert_eq!(u.persona_id, "research-assistant");
     }
 
     #[cfg(unix)]

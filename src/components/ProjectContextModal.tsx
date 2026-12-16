@@ -17,14 +17,13 @@ export const ProjectContextModal: React.FC<{ onClose: () => void }> = ({ onClose
 
   const project = projects.find((p) => p.id === activeProjectId);
   const [name, setName] = useState(project?.name ?? "");
-  const [personaId, setPersonaId] = useState(project?.persona_id ?? personas[0]?.id ?? "");
   const [instructions, setInstructions] = useState(project?.instructions ?? "");
 
   if (!project) return null;
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await api.updateProject(project.id, name, instructions, personaId);
+    await api.updateProject(project.id, name, instructions);
     await initialize();
     await selectProject(project.id);
     onClose();
@@ -32,6 +31,7 @@ export const ProjectContextModal: React.FC<{ onClose: () => void }> = ({ onClose
 
   const handleDeleteProject = async () => {
     await api.deleteProject(project.id);
+    useAppStore.getState().forgetHistory({ projectId: project.id });
     await initialize();
     await selectProject(null);
     onClose();
@@ -41,9 +41,7 @@ export const ProjectContextModal: React.FC<{ onClose: () => void }> = ({ onClose
     <div className="fixed inset-0 z-50 bg-[#4a3219]/45 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="theta-card max-w-lg w-full p-6 shadow-2xl space-y-4 text-xs">
         <div className="flex items-center justify-between pb-2">
-          <h2 className="font-display text-xl font-semibold text-[#4a3219]">
-            Project Context &amp; Persona
-          </h2>
+          <h2 className="font-display text-xl font-semibold text-[#4a3219]">Project Context</h2>
           <button type="button" onClick={onClose} className="theta-btn-secondary !p-1.5">
             <X className="w-4 h-4" />
           </button>
@@ -64,21 +62,10 @@ export const ProjectContextModal: React.FC<{ onClose: () => void }> = ({ onClose
           </div>
 
           <div>
-            <label htmlFor="default-project-persona" className="block text-[#8c7358] mb-1">
-              Default Project Persona
-            </label>
-            <select
-              id="default-project-persona"
-              value={personaId}
-              onChange={(e) => setPersonaId(e.target.value)}
-              className="w-full bg-[#f3ece0] rounded-lg px-3 py-2 text-[#4a3219]"
-            >
-              {personas.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} — {p.tagline}
-                </option>
-              ))}
-            </select>
+            <div className="block text-[#8c7358] mb-1">Persona</div>
+            <div className="bg-[#f3ece0] rounded-lg px-3 py-2 text-[#8c7358]">
+              {personas.find((p) => p.id === project.persona_id)?.name ?? project.persona_id}
+            </div>
           </div>
 
           <div>

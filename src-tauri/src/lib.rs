@@ -251,11 +251,10 @@ fn update_project(
     id: String,
     name: String,
     instructions: String,
-    persona_id: String,
 ) -> CmdResult<Project> {
     state
         .db
-        .update_project(&id, &name, &instructions, &persona_id)
+        .update_project(&id, &name, &instructions)
         .map_err(|e| e.to_string())
 }
 

@@ -352,8 +352,8 @@ export const api = {
       personaId: personaId ?? null,
       templateId: templateId ?? null,
     }),
-  updateProject: (id: string, name: string, instructions: string, personaId: string) =>
-    invoke<Project>("update_project", { id, name, instructions, personaId }),
+  updateProject: (id: string, name: string, instructions: string) =>
+    invoke<Project>("update_project", { id, name, instructions }),
   deleteProject: (id: string) => invoke<void>("delete_project", { id }),
 
   listProjectFiles: (projectId: string, subPath?: string) =>

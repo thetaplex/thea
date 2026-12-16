@@ -138,6 +138,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onOpenSettings, onOpenProjectS
   const handleDeleteChat = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
     await api.deleteChat(id);
+    useAppStore.getState().forgetHistory({ chatId: id });
     const updated = await api.listChats(activeProjectId);
     useAppStore.setState({ chats: updated });
     if (activeChatId === id) {
