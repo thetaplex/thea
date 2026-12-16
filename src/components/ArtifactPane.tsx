@@ -322,7 +322,7 @@ export const ArtifactPane: React.FC<{ mode: "artifacts" | "files" }> = ({ mode }
             value={editedContent}
             onChange={(e) => setEditedContent(e.target.value)}
             spellCheck={false}
-            className="w-full h-full rounded-xl bg-[#2c1e14] text-[#faf7f1] font-mono text-xs p-4 resize-none leading-relaxed"
+            className="w-full h-full rounded-xl bg-white text-[#2c1e14] shadow-xs font-mono text-xs p-4 resize-none leading-relaxed"
           />
         )}
       </div>
