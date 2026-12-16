@@ -78,6 +78,8 @@ interface AppStore {
   selectChat: (chatId: string | null, fromHistory?: boolean) => Promise<void>;
   goBack: () => Promise<void>;
   goForward: () => Promise<void>;
+  /** Drop history entries for a deleted project or chat. */
+  forgetHistory: (gone: { projectId?: string; chatId?: string }) => void;
   createNewChat: (title?: string) => Promise<Chat>;
   sendMessage: (content: string) => Promise<void>;
   stopGeneration: () => Promise<void>;
@@ -430,6 +432,17 @@ export const useAppStore = create<AppStore>((set, get) => ({
     }
     await get().selectChat(entry.chatId, true);
   },
+
+  forgetHistory: (gone) =>
+    set((s) => {
+      const keep = (e: { projectId: string | null; chatId: string | null }) =>
+        !(gone.projectId && e.projectId === gone.projectId) &&
+        !(gone.chatId && e.chatId === gone.chatId);
+      const navHistory = s.navHistory.filter(keep);
+      // New position = kept entries at or before the old one.
+      const navIndex = s.navHistory.slice(0, s.navIndex + 1).filter(keep).length - 1;
+      return { navHistory, navIndex: Math.max(navIndex, navHistory.length ? 0 : -1) };
+    }),
 
   createNewChat: async (title = "New Chat") => {
     const { activeProjectId, sessionProvider, sessionModel } = get();

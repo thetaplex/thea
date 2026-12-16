@@ -127,3 +127,36 @@ describe("switching projects", () => {
     expect(s.activeChatId).toBe("b-chat");
   });
 });
+
+describe("history", () => {
+  it("forgetHistory drops a deleted project's entries and keeps the position", () => {
+    useAppStore.setState({
+      navHistory: [
+        { projectId: null, chatId: "c1" },
+        { projectId: "p1", chatId: "c2" },
+        { projectId: "p1", chatId: "c3" },
+        { projectId: null, chatId: "c4" },
+      ] as never,
+      navIndex: 3,
+    });
+    useAppStore.getState().forgetHistory({ projectId: "p1" });
+    expect(useAppStore.getState().navHistory).toEqual([
+      { projectId: null, chatId: "c1" },
+      { projectId: null, chatId: "c4" },
+    ]);
+    expect(useAppStore.getState().navIndex).toBe(1);
+  });
+
+  it("forgetHistory drops a deleted chat even when it was current", () => {
+    useAppStore.setState({
+      navHistory: [
+        { projectId: null, chatId: "c1" },
+        { projectId: null, chatId: "c2" },
+      ] as never,
+      navIndex: 1,
+    });
+    useAppStore.getState().forgetHistory({ chatId: "c2" });
+    expect(useAppStore.getState().navHistory).toEqual([{ projectId: null, chatId: "c1" }]);
+    expect(useAppStore.getState().navIndex).toBe(0);
+  });
+});
