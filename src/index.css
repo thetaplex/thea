@@ -31,17 +31,19 @@ body,
 }
 
 /* Form fields: clean borderless/subtle default, warm gold/brown highlight when focused */
-input,
-select,
-textarea {
-  color: var(--brown-heading);
-  outline: none !important;
-  box-shadow: none;
-  border: 1px solid transparent;
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease,
-    background-color 0.15s ease;
+@layer base {
+  input,
+  select,
+  textarea {
+    color: var(--brown-heading);
+    outline: none !important;
+    box-shadow: none;
+    border: 1px solid transparent;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease,
+      background-color 0.15s ease;
+  }
 }
 
 input:focus,
