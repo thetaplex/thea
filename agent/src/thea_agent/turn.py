@@ -35,6 +35,7 @@ from thea_agent import reflection, toolsets, workflow
 from thea_agent.approvals import Approvals
 from thea_agent.capabilities import (
     MAX_NUDGES,
+    TOOL_RETRIES,
     open_items,
     reset_finished_task,
     task_md,
@@ -380,7 +381,7 @@ async def _turn(
                 model_settings=settings,
                 capabilities=[*tools.capabilities, UiEvents(prompt, rows)],
                 toolsets=tools.toolsets,
-                retries={"output": MAX_NUDGES},
+                retries={"output": MAX_NUDGES, "tools": TOOL_RETRIES},
             )
             agent.output_validator(task_nudge)
             request = next(

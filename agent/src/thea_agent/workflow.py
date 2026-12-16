@@ -31,6 +31,7 @@ from pydantic_ai.exceptions import UnexpectedModelBehavior
 from pydantic_ai.messages import ModelResponse, TextPart
 
 from thea_agent.approvals import unified_diff
+from thea_agent.capabilities import TOOL_RETRIES
 from thea_agent.deps import TurnDeps
 from thea_agent.tools import ledger, notes, research
 
@@ -343,7 +344,7 @@ class Workflow:
             model_settings=settings or None,
             output_type=output_type,
             capabilities=[*kw.pop("capabilities", []), *self.capabilities],
-            retries={"output": WRITE_RETRIES},
+            retries={"output": WRITE_RETRIES, "tools": TOOL_RETRIES},
             **kw,
         )
 
