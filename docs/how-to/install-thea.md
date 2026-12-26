@@ -1,6 +1,6 @@
 # Install Thea
 
-Thea is in beta. The installers do not have a code signature from Apple or Microsoft, so macOS and Windows show a warning the first time you open Thea. Use these steps to install Thea and to open it the first time.
+The installers do not have a code signature from Apple or Microsoft, so macOS and Windows show a warning the first time you open Thea. Use these steps to install Thea and to open it the first time.
 
 Get the installer for your computer from the [Releases](https://github.com/thetaplex/thea/releases) page:
 

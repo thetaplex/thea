@@ -73,8 +73,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           {
-            printf '%s\n\n' "Thea is in beta. The installers have no code signature from Apple or Microsoft, so macOS and Windows show a warning the first time you open Thea. See [Install Thea](https://github.com/${{ github.repository }}/blob/main/docs/how-to/install-thea.md)."
+            printf '%s\n\n' "The installers have no code signature from Apple or Microsoft, so macOS and Windows show a warning the first time you open Thea. See [Install Thea](https://github.com/${{ github.repository }}/blob/main/docs/how-to/install-thea.md)."
             awk -v h="## [${TAG#v}]" 'index($0,h)==1{on=1;next} on&&/^## \[/{exit} on' CHANGELOG.md
           } > release-notes.md
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Thea $TAG (beta)" --notes-file release-notes.md
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Thea $TAG" --notes-file release-notes.md
           gh release upload "$TAG" --clobber installers/*
