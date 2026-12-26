@@ -25,7 +25,7 @@ Thea ships with 2 personas. Each one has its own system prompt, tool set, and st
 
 ## Download
 
-Thea is in beta. Installers for macOS and Windows are on the [Releases](https://github.com/thetaplex/thea/releases) page. The builds have no code signature from Apple or Microsoft, so `macOS Gatekeeper` and `Windows SmartScreen` show a warning on the first launch. To open Thea the first time, see [Install Thea](how-to/install-thea.md).
+Installers for macOS and Windows are on the [Releases](https://github.com/thetaplex/thea/releases) page. The builds have no code signature from Apple or Microsoft, so `macOS Gatekeeper` and `Windows SmartScreen` show a warning on the first launch. To open Thea the first time, see [Install Thea](how-to/install-thea.md).
 
 This documentation follows the [Diataxis](https://diataxis.fr/) system and Simplified Technical English (`ASD-STE100`). Each file is for 1 topic.
 
