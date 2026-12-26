@@ -2,7 +2,7 @@
 
 Thea is a chat app for your desktop, like `ChatGPT`. It also runs as an agent over your own project folder. Each project has a persona, Personal Assistant or Research Assistant, and a chat without a project is a plain chat. The agent reads and edits files, runs commands, searches the web, and keeps a ledger of sources. It works with local models through `Ollama` or any server that speaks the `OpenAI` protocol, and with hosted providers such as `OpenRouter`. Every write and command waits for your approval.
 
-To use Thea, download the macOS or Windows installer from [Releases](https://github.com/thetaplex/thea/releases) and follow [Install Thea](docs/how-to/install-thea.md). Thea is in beta, and the installers are not code-signed.
+To use Thea, download the macOS or Windows installer from [Releases](https://github.com/thetaplex/thea/releases) and follow [Install Thea](docs/how-to/install-thea.md). The installers are not code-signed.
 
 The rest of this README is for people who build Thea from source. User documentation is in [`docs/`](docs/README.md).
 

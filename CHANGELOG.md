@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+### Changed
+
+- A project's persona is now set when you create the project, and you cannot change it later. Existing projects keep the persona they have. To use a different persona on the same folder, create a new project. See [ADR 0004](https://github.com/thetaplex/thea/blob/main/docs/dev/adr/0004-fixed-project-persona.md).
+- Thea is no longer in beta.
+- Updated dependencies.
+
+### Fixed
+
+- Files with no preview, such as `JSON`, are now readable in the code view. Before, the text was dark brown on a dark brown background.
+- A tool can now fail up to 5 times in a row before the turn ends. Before, two bad calls in a row from one tool ended the turn.
+- Chat now works with strict OpenAI-compatible servers that accept only one system message at the start. Before, they failed with `System message must be at the beginning`.
+- **Back** and **Forward** no longer go to projects and chats that you deleted.
+
 ## [0.4.0] - 2026-11-20
 
 ### Changed
@@ -150,7 +165,9 @@ Thea is in beta. The installers have no code signature from Apple or Microsoft. 
 - A thinking call past the limit of 5 no longer ends the turn. The tool stays available and answers that the thinking steps are used up.
 - `edit_file` needs `old_text`. A call without it is told to use `write_file` to change the whole file.
 
-[Unreleased]: https://github.com/thetaplex/thea/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/thetaplex/thea/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/thetaplex/thea/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/thetaplex/thea/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/thetaplex/thea/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/thetaplex/thea/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/thetaplex/thea/compare/v0.1.1...v0.1.2

@@ -55,7 +55,9 @@ bundle-agent triple:
         curl -fSL "https://github.com/astral-sh/python-build-standalone/releases/download/$tag/${archive//+/%2B}" -o "$dist/cache/$archive.part"
         mv "$dist/cache/$archive.part" "$dist/cache/$archive"
     fi
-    echo "$sha  $dist/cache/$archive" | shasum -a 256 -c - || { rm -f "$dist/cache/$archive"; exit 1; }
+    # Git Bash on the Windows runner has sha256sum but no shasum
+    if command -v shasum >/dev/null; then sum="shasum -a 256"; else sum=sha256sum; fi
+    echo "$sha  $dist/cache/$archive" | $sum -c - || { rm -f "$dist/cache/$archive"; exit 1; }
     rm -rf "$dist/python" "$dist/wheel"
     tar -xzf "$dist/cache/$archive" -C "$dist"
     rm -rf "$dist/python/$site"/pip "$dist/python/$site"/pip-*  # the runtime never installs packages
