@@ -21,6 +21,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Chat now works with strict OpenAI-compatible servers that accept only one system message at the start. Before, they failed with `System message must be at the beginning`.
 - **Back** and **Forward** no longer go to projects and chats that you deleted.
 
+### Security
+
+- Updated `pypdf` to 7.2.0. Before, a crafted `PDF` could make Thea use too much memory (GHSA-vxwm-8m4v-3m2w).
+
 ## [0.4.0] - 2026-11-20
 
 ### Changed
