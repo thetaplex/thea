@@ -3,7 +3,7 @@ set windows-shell := ["cmd.exe", "/c"]
 default:
     @just --list
 
-# Install Rust, pnpm, and uv if missing, plus JS/Python deps (and Windows cross-compilation tools on macOS)
+# Install Rust, pnpm, Node.js, and uv if missing, plus JS/Python deps (and Windows cross-compilation tools on macOS)
 [unix]
 setup:
     #!/usr/bin/env bash
@@ -12,7 +12,8 @@ setup:
     if [ "$(uname -s)" = Darwin ]; then
         pnpm_home="${PNPM_HOME:-$HOME/Library/pnpm}"
     fi
-    export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$pnpm_home:$PATH"
+    export PNPM_HOME="$pnpm_home"
+    export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$PNPM_HOME:$PATH"
     installed=0
     if ! command -v cargo >/dev/null 2>&1; then
         curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
@@ -20,6 +21,10 @@ setup:
     fi
     if ! command -v pnpm >/dev/null 2>&1; then
         curl -fsSL https://get.pnpm.io/install.sh | SHELL="${SHELL:-/bin/bash}" sh -
+        installed=1
+    fi
+    if ! command -v node >/dev/null 2>&1; then
+        pnpm env use --global 24
         installed=1
     fi
     if ! command -v uv >/dev/null 2>&1; then
@@ -39,7 +44,7 @@ setup:
         echo "Restart your terminal so newly installed tools are on PATH."
     fi
 
-# Install Rust, pnpm, and uv if missing, plus JS and Python deps
+# Install Rust, pnpm, Node.js, and uv if missing, plus JS and Python deps
 [windows]
 [extension('.ps1')]
 [script("powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File")]
@@ -47,12 +52,18 @@ setup:
     $ErrorActionPreference = 'Stop'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     function Refresh-Path {
+        if (-not $env:PNPM_HOME) {
+            $env:PNPM_HOME = [Environment]::GetEnvironmentVariable('PNPM_HOME', 'User')
+        }
+        if (-not $env:PNPM_HOME) {
+            $env:PNPM_HOME = "$env:LOCALAPPDATA\pnpm"
+        }
         $extra = @(
             [Environment]::GetEnvironmentVariable('Path', 'User'),
             [Environment]::GetEnvironmentVariable('Path', 'Machine'),
             "$env:USERPROFILE\.cargo\bin",
             "$env:USERPROFILE\.local\bin",
-            "$env:LOCALAPPDATA\pnpm"
+            $env:PNPM_HOME
         ) -join ';' -split ';' | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
         $current = $env:Path -split ';'
         $missing = $extra | Where-Object { $current -notcontains $_ } | Select-Object -Unique
@@ -74,6 +85,12 @@ setup:
     }
     if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
         powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $installed = $true
+        Refresh-Path
+    }
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        pnpm env use --global 24
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         $installed = $true
         Refresh-Path

@@ -9,10 +9,9 @@ The rest of this README is for people who build Thea from source. User documenta
 ## Prerequisites
 
 - [just](https://github.com/casey/just#installation)
-- [Rust](https://rustup.rs), [pnpm](https://pnpm.io/installation), and [uv](https://docs.astral.sh/uv/getting-started/installation/) (installed by `just setup` if missing)
+- [Rust](https://rustup.rs), [pnpm](https://pnpm.io/installation), [Node.js](https://nodejs.org) 24, and [uv](https://docs.astral.sh/uv/getting-started/installation/) (installed by `just setup` if missing)
 - [Ollama](https://ollama.com) or another model provider
 - [Docker](https://docs.docker.com/get-docker/), only for local web search
-- [Node.js](https://nodejs.org) 24 or later, only for the `npx` `MCP` presets
 
 ```bash
 just setup
