@@ -3,23 +3,94 @@ set windows-shell := ["cmd.exe", "/c"]
 default:
     @just --list
 
-# Install JS and Python deps (plus Windows cross-compilation tools on macOS)
-[macos]
+# Install Rust, pnpm, and uv if missing, plus JS/Python deps (and Windows cross-compilation tools on macOS)
+[unix]
 setup:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    pnpm_home="${PNPM_HOME:-$HOME/.local/share/pnpm}"
+    if [ "$(uname -s)" = Darwin ]; then
+        pnpm_home="${PNPM_HOME:-$HOME/Library/pnpm}"
+    fi
+    export PATH="$HOME/.cargo/bin:$HOME/.local/bin:$pnpm_home:$PATH"
+    installed=0
+    if ! command -v cargo >/dev/null 2>&1; then
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        installed=1
+    fi
+    if ! command -v pnpm >/dev/null 2>&1; then
+        curl -fsSL https://get.pnpm.io/install.sh | SHELL="${SHELL:-/bin/bash}" sh -
+        installed=1
+    fi
+    if ! command -v uv >/dev/null 2>&1; then
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+        installed=1
+    fi
     pnpm install --frozen-lockfile
-    brew list nsis >/dev/null 2>&1 || brew install nsis
-    brew list llvm >/dev/null 2>&1 || brew install llvm
-    brew list lld >/dev/null 2>&1 || brew install lld
-    rustup target add x86_64-pc-windows-msvc
-    PATH="$HOME/.cargo/bin:$PATH" command -v cargo-xwin >/dev/null 2>&1 || cargo install --locked cargo-xwin
+    if [ "$(uname -s)" = Darwin ]; then
+        brew list nsis >/dev/null 2>&1 || brew install nsis
+        brew list llvm >/dev/null 2>&1 || brew install llvm
+        brew list lld >/dev/null 2>&1 || brew install lld
+        rustup target add x86_64-pc-windows-msvc
+        command -v cargo-xwin >/dev/null 2>&1 || cargo install --locked cargo-xwin
+    fi
     uv sync --project agent --locked
+    if [ "$installed" -eq 1 ]; then
+        echo "Restart your terminal so newly installed tools are on PATH."
+    fi
 
-# Install JS and Python deps
-[linux]
+# Install Rust, pnpm, and uv if missing, plus JS and Python deps
 [windows]
+[extension('.ps1')]
+[script("powershell.exe", "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File")]
 setup:
+    $ErrorActionPreference = 'Stop'
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    function Refresh-Path {
+        $extra = @(
+            [Environment]::GetEnvironmentVariable('Path', 'User'),
+            [Environment]::GetEnvironmentVariable('Path', 'Machine'),
+            "$env:USERPROFILE\.cargo\bin",
+            "$env:USERPROFILE\.local\bin",
+            "$env:LOCALAPPDATA\pnpm"
+        ) -join ';' -split ';' | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+        $current = $env:Path -split ';'
+        $missing = $extra | Where-Object { $current -notcontains $_ } | Select-Object -Unique
+        if ($missing) {
+            $env:Path = ($missing -join ';') + ';' + $env:Path
+        }
+    }
+    Refresh-Path
+    $installed = $false
+    if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
+        $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'aarch64' } else { 'x86_64' }
+        $rustupInit = Join-Path $env:TEMP 'rustup-init.exe'
+        Invoke-WebRequest -UseBasicParsing "https://win.rustup.rs/$arch" -OutFile $rustupInit
+        & $rustupInit -y --default-toolchain stable
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        Remove-Item $rustupInit -ErrorAction SilentlyContinue
+        $installed = $true
+        Refresh-Path
+    }
+    if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+        powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $installed = $true
+        Refresh-Path
+    }
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -Command "Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $installed = $true
+        Refresh-Path
+    }
     pnpm install --frozen-lockfile
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     uv sync --project agent --locked
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    if ($installed) {
+        Write-Host "Restart your terminal so newly installed tools are on PATH."
+    }
 
 test:
     pnpm test
