@@ -1,7 +1,10 @@
+set windows-shell := ["cmd.exe", "/c"]
+
 default:
     @just --list
 
-# Install JS deps and Windows cross-compilation tools
+# Install JS and Python deps (plus Windows cross-compilation tools on macOS)
+[macos]
 setup:
     pnpm install --frozen-lockfile
     brew list nsis >/dev/null 2>&1 || brew install nsis
@@ -9,6 +12,13 @@ setup:
     brew list lld >/dev/null 2>&1 || brew install lld
     rustup target add x86_64-pc-windows-msvc
     PATH="$HOME/.cargo/bin:$PATH" command -v cargo-xwin >/dev/null 2>&1 || cargo install --locked cargo-xwin
+    uv sync --project agent --locked
+
+# Install JS and Python deps
+[linux]
+[windows]
+setup:
+    pnpm install --frozen-lockfile
     uv sync --project agent --locked
 
 test:
