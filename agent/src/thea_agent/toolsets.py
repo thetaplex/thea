@@ -17,7 +17,7 @@ from pydantic_ai_harness import DetectLoops, FileSystem, Shell, Skills, ToolOutp
 from pydantic_ai_harness.permissions import Permissions
 from pydantic_ai_harness.tool_output_limits import Band, Truncate
 
-from thea_agent import approvals
+from thea_agent import approvals, windows_workspace
 from thea_agent.capabilities import (
     EditFile,
     ThoughtCap,
@@ -154,6 +154,23 @@ async def list_mcp_tools(server: McpServer, log: TextIO) -> list[dict]:
     ]
 
 
+_IS_POSIX = os.name == "posix"
+
+
+def local_workspace(root: str | Path):
+    """Workspace capability for a host directory (POSIX `LocalWorkspace`, Windows fallback)."""
+    if _IS_POSIX:
+        return LocalWorkspace(root)
+    return windows_workspace.WindowsLocalWorkspace(root)
+
+
+def local_workspace_backend(root: str | Path):
+    """Workspace backend for a host directory (POSIX `LocalWorkspaceBackend`, Windows fallback)."""
+    if _IS_POSIX:
+        return LocalWorkspaceBackend(root)
+    return windows_workspace.WindowsWorkspaceBackend(root)
+
+
 async def build(
     req: TurnRequest,
     deps: TurnDeps,
@@ -188,12 +205,13 @@ async def build(
     allowed = (lambda name: name in ids) if ids else (lambda name: True)
     capabilities: list = []
     names: list[str] = []
+    domain: list = [f for f in DOMAIN_TOOLS if allowed(f.__name__)]
 
     if deps.root is not None:
         fs = tuple(
             t for rust, tools in FS_TOOLS.items() if allowed(rust) for t in tools
         )
-        capabilities.append(LocalWorkspace(deps.root))
+        capabilities.append(local_workspace(deps.root))
         if fs:
             # read_file pages under the output cap, so its continuation hint survives truncation.
             capabilities.append(
@@ -209,7 +227,10 @@ async def build(
             )
             names += fs
         if allowed("run_command"):
-            capabilities.append(Shell(tools=("run_command",), default_timeout=60))
+            if _IS_POSIX:
+                capabilities.append(Shell(tools=("run_command",), default_timeout=60))
+            else:
+                domain.append(windows_workspace.run_command)
             names.append("run_command")
 
     if allowed("load_skill"):
@@ -222,17 +243,16 @@ async def build(
                 missing_directories="skip",
                 unknown_names="skip",
                 duplicate_names="keep_first",
-                workspace=LocalWorkspaceBackend(d),
+                workspace=local_workspace_backend(d),
             )
             for d in req.skill_dirs
             if Path(d).is_dir()
         ]
 
-    domain = [f for f in DOMAIN_TOOLS if allowed(f.__name__)]
     if deps.checklist:  # every project turn can stop to ask, whatever the persona lists
         domain.append(ask_user)
     toolsets: list = [FunctionToolset(domain)] if domain else []
-    names += [f.__name__ for f in domain]
+    names += [f.__name__ for f in domain if f is not windows_workspace.run_command]
 
     transports: list[StdioTransport] = []
     for server in mcp_servers_for(req.persona, req.mcp_servers) if req.persona else []:

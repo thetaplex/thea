@@ -3,9 +3,10 @@
 import asyncio
 import json
 import sys
+import threading
 import traceback
 from dataclasses import asdict
-from typing import Any, Protocol
+from typing import Any, BinaryIO, Protocol
 
 import pydantic_ai
 from pydantic import TypeAdapter, ValidationError
@@ -195,12 +196,42 @@ async def serve(stdin: asyncio.StreamReader, handlers: Handlers) -> None:
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
+def _threaded_reader(
+    stream: BinaryIO, loop: asyncio.AbstractEventLoop, limit: int = LINE_LIMIT
+) -> asyncio.StreamReader:
+    """Feed a StreamReader from a daemon thread.
+
+    Windows ProactorEventLoop.connect_read_pipe passes sys.stdin.fileno() to
+    CreateIoCompletionPort, which fails with WinError 6 on a CRT fd / non-overlapped pipe.
+    """
+    reader = asyncio.StreamReader(limit=limit)
+    read_chunk = getattr(stream, "read1", stream.read)
+
+    def _pump() -> None:
+        try:
+            while chunk := read_chunk(65536):
+                loop.call_soon_threadsafe(reader.feed_data, chunk)
+        except (OSError, ValueError, RuntimeError):
+            pass
+        finally:
+            try:
+                loop.call_soon_threadsafe(reader.feed_eof)
+            except RuntimeError:
+                pass
+
+    threading.Thread(target=_pump, name="stdin-reader", daemon=True).start()
+    return reader
+
+
 async def _run() -> None:
     loop = asyncio.get_running_loop()
-    reader = asyncio.StreamReader(limit=LINE_LIMIT)
-    await loop.connect_read_pipe(
-        lambda: asyncio.StreamReaderProtocol(reader), sys.stdin
-    )
+    if sys.platform == "win32":
+        reader = _threaded_reader(sys.stdin.buffer, loop, limit=LINE_LIMIT)
+    else:
+        reader = asyncio.StreamReader(limit=LINE_LIMIT)
+        await loop.connect_read_pipe(
+            lambda: asyncio.StreamReaderProtocol(reader), sys.stdin
+        )
     await serve(reader, DefaultHandlers())
 
 

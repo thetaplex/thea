@@ -4,7 +4,7 @@
 
 | Command | Action |
 |---|---|
-| `just setup` | Runs `pnpm install --frozen-lockfile`, installs `nsis`, `llvm`, and `cargo-xwin` for Windows builds, and runs `uv sync --locked` for the agent. |
+| `just setup` | Installs `rust`, `pnpm`, `node` 24, and `uv` if missing, then runs `pnpm install --frozen-lockfile` and `uv sync --locked` for the agent (on macOS, also installs `nsis`, `llvm`, `lld`, and `cargo-xwin` for Windows cross-builds). |
 | `just run` | Runs `pnpm tauri dev`. |
 | `just test` | Runs `pnpm test` (`vitest`), `cargo test`, and `pytest` for the agent. |
 | `just lint` | Runs `pnpm lint` (`biome check`), `pnpm typecheck` (`tsc --noEmit`), `cargo clippy -- -D warnings`, and `ruff check` for the agent. |

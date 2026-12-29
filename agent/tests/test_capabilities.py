@@ -2,7 +2,6 @@ from pathlib import Path
 
 from conftest import allow_all
 from pydantic_ai import Agent, RunContext
-from pydantic_ai.capabilities import LocalWorkspace
 from pydantic_ai.messages import (
     ModelMessage,
     ModelResponse,
@@ -16,6 +15,7 @@ from pydantic_ai.usage import UsageLimits
 from pydantic_ai_harness import FileSystem
 
 from thea_agent import capabilities as caps
+from thea_agent import toolsets
 from thea_agent.capabilities import (
     EDIT_NEEDS_OLD_TEXT,
     EMPTY_REPLY_NUDGE,
@@ -286,7 +286,7 @@ async def test_edit_file_needs_old_text(tmp_path: Path):
         FunctionModel(model),
         deps_type=TurnDeps,
         capabilities=[
-            LocalWorkspace(tmp_path),
+            toolsets.local_workspace(tmp_path),
             FileSystem(tools=("read_file", "write_file", "edit_file")),
             EditFile(),
         ],
