@@ -1,11 +1,13 @@
 import asyncio
+import io
 import json
+import os
 from pathlib import Path
 
 import pytest
 from pydantic import TypeAdapter
 
-from thea_agent.__main__ import LINE_LIMIT, DefaultHandlers, serve
+from thea_agent.__main__ import LINE_LIMIT, DefaultHandlers, _threaded_reader, serve
 from thea_agent.protocol import Event, Incoming, Result
 
 FIXTURES = sorted((Path(__file__).parent / "fixtures" / "protocol").glob("*.json"))
@@ -85,3 +87,28 @@ async def test_eof_cancels_a_turn_blocked_on_approval(capsys):
     reader.feed_eof()
     await asyncio.wait_for(server, timeout=2)
     assert '"value": "pong"' in capsys.readouterr().out  # calls still answered
+
+
+@pytest.mark.parametrize("buffered", [False, True], ids=["unbuffered", "buffered"])
+async def test_threaded_reader_streams_lines_from_pipe(capsys, buffered):
+    """Works with both FileIO (PYTHONUNBUFFERED=1) and BufferedReader without waiting for EOF."""
+    r_fd, w_fd = os.pipe()
+    raw = io.FileIO(r_fd, "r")
+    stream = io.BufferedReader(raw) if buffered else raw
+    try:
+        reader = _threaded_reader(stream, asyncio.get_running_loop())
+        os.write(w_fd, b'{"type":"call","id":"1","method":"ping","params":{}}\n')
+        line = await asyncio.wait_for(reader.readline(), timeout=2)
+        assert json.loads(line)["id"] == "1"
+
+        os.write(w_fd, b'{"type":"call","id":"2","method":"ping","params":{}}\n')
+        os.close(w_fd)
+        w_fd = -1
+        await asyncio.wait_for(serve(reader, DefaultHandlers()), timeout=2)
+        assert [json.loads(ln) for ln in capsys.readouterr().out.splitlines()] == [
+            {"type": "result", "id": "2", "ok": True, "value": "pong"}
+        ]
+    finally:
+        if w_fd >= 0:
+            os.close(w_fd)
+        stream.close()
