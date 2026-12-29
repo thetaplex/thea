@@ -1,5 +1,6 @@
 import io
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -211,15 +212,16 @@ async def test_no_tools_when_model_cannot_call_tools(turn_req, tmp_path: Path):
 async def test_wired_framework_capabilities(turn_req, tmp_path: Path):
     tt = await _build(_all_tools(turn_req), tmp_path)
     kinds = {type(c) for c in tt.capabilities}
-    for k in (
+    expected = (
         DetectLoops,
         ToolOutputLimits,
         WrapUpNearRequestLimit,
         ThoughtCap,
         ToolErrors,
         FileSystem,
-        Shell,
-    ):
+        *((Shell,) if os.name == "posix" else ()),
+    )
+    for k in expected:
         assert k in kinds, k
     [limits] = [c for c in tt.capabilities if isinstance(c, ToolOutputLimits)]
     assert limits.bands[0].over == BUDGET.tool_output_chars
@@ -330,8 +332,14 @@ async def test_mcp_tools_are_prefixed_and_callable(
 async def test_shell_timeout_matches_rust(turn_req, tmp_path: Path):
     """shell.rs waited 60 s per command."""
     tt = await _build(_all_tools(turn_req), tmp_path)
-    [shell] = [c for c in tt.capabilities if isinstance(c, Shell)]
-    assert shell.default_timeout == 60
+    if os.name == "posix":
+        [shell] = [c for c in tt.capabilities if isinstance(c, Shell)]
+        assert shell.default_timeout == 60
+    else:
+        from thea_agent.windows_workspace import DEFAULT_TIMEOUT
+
+        assert DEFAULT_TIMEOUT == 60
+        assert "run_command" in tt.tool_names
 
 
 async def test_aclose_closes_every_transport(capsys):
